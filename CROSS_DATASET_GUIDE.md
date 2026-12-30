@@ -9,8 +9,8 @@ These cells go in the Kaggle notebook. The existing training scripts are not aff
    The first notebook cell pulls `Vipooshan-1998/ImageNet`. If you push to the fork `GayashanKavishka/ImageNet`,
    change the URL in that cell to `https://github.com/GayashanKavishka/ImageNet`.
 2. In Kaggle, turn on the **GPU** and **Internet**, and add both the DoTA and DADA feature datasets with **Add Input**.
-3. Run the existing setup cells first: git clone, `pip install -r requirements.txt`, and the spaCy download.
-   Keep the pinned torch 2.0.0. The model crashes on the latest torch.
+3. Set up the notebook the same way as the one where `cross_validate_dada.py` runs for you.
+   The model crashes on the latest torch, and `requirements.txt` does not install on Python 3.12 or later.
 
 Each dataset needs:
 
@@ -42,28 +42,35 @@ print("Script found:", os.path.exists("train_cross_dataset.py"))
 
 ## Cell 2: settings (edit the paths)
 
-Use the paths printed by Cell 1. The ones below are only examples.
+Replace the `YOUR-...` paths using the output of Cell 1.
 
 ```python
 import subprocess
 
+# obj_feat, frames_stats, toas, split.txt and the label file
+DOTA = "/kaggle/input/YOUR-DOTA-DATASET"
+DADA = "/kaggle/input/datasets/uom180668d/dada-sfast-32f-v3-egoblackbox-ego-0-y8s"
+
+# 768-dim frame features (positive/ and negative/), from the SAME extractor for both datasets
+DOTA_FEAT = "/kaggle/input/YOUR-DOTA-FEATURES"
+DADA_FEAT = "/kaggle/input/YOUR-DADA-FEATURES"
+
 PATHS = [
-    # DoTA
-    "--dota_root", "/kaggle/input/YOUR-DOTA-DATASET",
-    "--dota_split_path", "/kaggle/input/YOUR-DOTA-DATASET/splits_dota",
-    "--dota_img_dataset_path", "/kaggle/input/YOUR-DOTA-DATASET/i3d_feat",
-    "--dota_toas_path", "/kaggle/input/YOUR-DOTA-DATASET/toas",
+    "--dota_root", DOTA,
+    "--dota_img_dataset_path", DOTA_FEAT,
+    "--dota_toas_path", f"{DOTA}/toas",
+    "--dota_split_path", f"{DOTA}/splits_dota/",
     "--dota_fps", "10",
-    # DADA
-    "--dada_root", "/kaggle/input/YOUR-DADA-DATASET",
-    "--dada_split_path", "/kaggle/input/YOUR-DADA-DATASET/splits_dada",
-    "--dada_img_dataset_path", "/kaggle/input/YOUR-DADA-DATASET/i3d_feat",
-    "--dada_toas_path", "/kaggle/input/YOUR-DADA-DATASET/toas",
+    "--dada_root", DADA,
+    "--dada_img_dataset_path", DADA_FEAT,
+    "--dada_toas_path", f"{DADA}/toas",
+    "--dada_split_path", f"{DADA}/splits_dota/",   # DADA's split.txt is in this folder
     "--dada_fps", "10",
 ]
 
 SETTINGS = [
-    "--img_feat_dim", "4096",   # must match the frame features, see Cell 3
+    "--input_dim", "4096",
+    "--img_feat_dim", "768",
     "--n_frames", "50",
     "--num_epochs", "20",
     "--num_workers", "4",
@@ -166,6 +173,6 @@ run_cross("dota", "dada", "--test_only", "1",
 | `can't open file 'train_cross_dataset.py'` | The script is not in the GitHub repo yet. Push it and pull again. |
 | `FileNotFoundError: dada: missing [...]` | A path in Cell 2 is wrong. Compare it with the output of Cell 1. |
 | `mat1 and mat2 shapes cannot be multiplied` | `--img_feat_dim` does not match the features. See Cell 3. |
-| `Need attn_mask if specifying the is_causal hint` | Torch is too new. Run the `requirements.txt` cell and restart the kernel. |
+| `Need attn_mask if specifying the is_causal hint` | Torch is too new. Use the Kaggle environment where `cross_validate_dada.py` runs. |
 | `positive videos have TOA < 1` | Fix or remove those videos: check their files in `toas/`. |
 | `name 'subprocess' is not defined` or `'run_cross' is not defined` | Run Cell 2 first. |
